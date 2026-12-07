@@ -1,0 +1,386 @@
+{
+  "entities": {
+    "Family": {
+      "title": "Family",
+      "description": "Root family archive settings and ownership record.",
+      "type": "object",
+      "properties": {
+        "familyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the family archive."
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Short family subtitle shown in the hero."
+        },
+        "heroPhotoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Hero photograph URL or asset path."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the primary family owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["familyName", "tagline", "heroPhotoUrl", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "FamilyAccess": {
+      "title": "FamilyAccess",
+      "description": "Verified member access record within a family archive.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown in the sharing list."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "member"],
+          "description": "Role within the family archive."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when access was granted."
+        },
+        "inviteId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Optional invite ID claimed when joining."
+        }
+      },
+      "required": ["uid", "displayName", "role", "joinedAt"]
+    },
+    "FamilyInvite": {
+      "title": "FamilyInvite",
+      "description": "Email invitation granting a relative access to a family archive.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Invite document identifier."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Lowercase Google account email of the invited relative."
+        },
+        "invitedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the family owner who created the invite."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted"],
+          "description": "Invitation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when invite was issued."
+        },
+        "acceptedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "UID of the user who claimed the invite."
+        }
+      },
+      "required": ["id", "email", "invitedByUid", "status", "createdAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Profile and lineage node for a person in the family tree.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique member identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Full name."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Family role such as Father, Mother, Daughter, or Son."
+        },
+        "generation": {
+          "type": "number",
+          "description": "Generation level (1-4)."
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO date of birth (YYYY-MM-DD)."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "City or home location."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Short biography."
+        },
+        "favoriteMemory": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Favorite family memory."
+        },
+        "education": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Education or academic milestone summary."
+        },
+        "graduationTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140,
+          "description": "Upcoming graduation celebration title."
+        },
+        "graduationDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "description": "Upcoming graduation target date (YYYY-MM-DD)."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200000,
+          "description": "Optional portrait URL or compact thumbnail."
+        },
+        "monogramTone": {
+          "type": "string",
+          "enum": ["pine", "slate", "amber", "plum", "ocean"],
+          "description": "Color tone for the monogram portrait fallback."
+        },
+        "spouseId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Optional spouse member ID."
+        },
+        "parentIds": {
+          "type": "array",
+          "description": "Up to 2 parent member IDs."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who created this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "role",
+        "generation",
+        "birthDate",
+        "location",
+        "bio",
+        "favoriteMemory",
+        "monogramTone",
+        "parentIds",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FamilyPhoto": {
+      "title": "FamilyPhoto",
+      "description": "Shared photograph entry in the family gallery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique photo identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Photo title."
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Story or caption."
+        },
+        "dateTaken": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date taken (YYYY-MM-DD)."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Location where photo was taken."
+        },
+        "album": {
+          "type": "string",
+          "enum": ["Gatherings", "Outdoors", "Home Life", "Portraits"],
+          "description": "Gallery album category."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000,
+          "description": "Photo URL or compact uploaded image."
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Tagged member IDs (max 25)."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the uploader."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "caption",
+        "dateTaken",
+        "location",
+        "album",
+        "imageUrl",
+        "memberIds",
+        "uploadedBy",
+        "createdAt"
+      ]
+    },
+    "BirthdayNote": {
+      "title": "BirthdayNote",
+      "description": "Synced acknowledgement for an upcoming birthday reminder.",
+      "type": "object",
+      "properties": {
+        "noteKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Birthday key (memberId-year)."
+        },
+        "acknowledgedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the family member who acknowledged the reminder."
+        },
+        "acknowledgedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of acknowledgement."
+        }
+      },
+      "required": ["noteKey", "acknowledgedBy", "acknowledgedAt"]
+    }
+  },
+  "firestore": {
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Family archive metadata and owner reference."
+    },
+    "/families/{familyId}/access/{uid}": {
+      "schema": { "$ref": "#/entities/FamilyAccess" },
+      "description": "Authorized user memberships for a family archive."
+    },
+    "/families/{familyId}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/FamilyInvite" },
+      "description": "Pending and accepted email invitations for relatives."
+    },
+    "/families/{familyId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Family tree members synchronized across devices."
+    },
+    "/families/{familyId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/FamilyPhoto" },
+      "description": "Shared family photo gallery documents."
+    },
+    "/families/{familyId}/birthdayNotes/{noteKey}": {
+      "schema": { "$ref": "#/entities/BirthdayNote" },
+      "description": "Synced birthday reminder acknowledgements."
+    }
+  }
+}
