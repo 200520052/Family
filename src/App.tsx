@@ -14,20 +14,26 @@ import {
   FamilyArchive,
   FamilyInvite,
   FamilyMember,
+  FamilyMilestone,
   FamilyPhoto,
+  GuestbookEntry,
 } from './types/family';
 import { getUpcomingBirthdays, getUpcomingGraduations } from './utils/birthday';
 import {
   acknowledgeCloudBirthday,
   createFamilyInvite,
   createPersonalCloudFamily,
+  deleteCloudGuestbookEntry,
   deleteCloudMember,
+  deleteCloudMilestone,
   deleteCloudPhoto,
   removeFamilyAccess,
   resolveOrBootstrapUserFamily,
   restoreCloudBirthdays,
   revokeFamilyInvite,
+  saveCloudGuestbookEntry,
   saveCloudMember,
+  saveCloudMilestone,
   saveCloudPhoto,
   updateCloudFamilyHeader,
 } from './services/familyCloud';
@@ -36,6 +42,7 @@ import { BirthdayNotificationsSection } from './components/BirthdayNotifications
 import { FamilyTreeSection } from './components/FamilyTreeSection';
 import { MembersDirectorySection } from './components/MembersDirectorySection';
 import { PhotoGallerySection } from './components/PhotoGallerySection';
+import { TimelineGuestbookSection } from './components/TimelineGuestbookSection';
 import { MemberDetailModal } from './components/MemberDetailModal';
 import { MemberFormModal } from './components/MemberFormModal';
 import { ArchiveSettingsModal } from './components/ArchiveSettingsModal';
@@ -50,7 +57,24 @@ function loadInitialArchive(): FamilyArchive {
     if (raw) {
       const parsed = JSON.parse(raw) as FamilyArchive;
       if (Array.isArray(parsed.members) && Array.isArray(parsed.photos)) {
-        return parsed;
+        let milestones = Array.isArray(parsed.milestones)
+          ? parsed.milestones
+          : (SEED_FAMILY_ARCHIVE.milestones ?? []);
+        if (!localStorage.getItem('isambe_local_timeline_v2')) {
+          const existingIds = new Set(milestones.map((m) => m.id));
+          const missing = (SEED_FAMILY_ARCHIVE.milestones ?? []).filter(
+            (m) => !existingIds.has(m.id),
+          );
+          if (missing.length > 0) {
+            milestones = [...milestones, ...missing];
+          }
+          localStorage.setItem('isambe_local_timeline_v2', '1');
+        }
+        return {
+          ...parsed,
+          milestones,
+          guestbook: Array.isArray(parsed.guestbook) ? parsed.guestbook : [],
+        };
       }
     }
     const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -167,6 +191,8 @@ export default function App() {
     const familyPath = `families/${activeFamilyId}`;
     const membersPath = `${familyPath}/members`;
     const photosPath = `${familyPath}/photos`;
+    const milestonesPath = `${familyPath}/milestones`;
+    const guestbookPath = `${familyPath}/guestbook`;
     const notesPath = `${familyPath}/birthdayNotes`;
     const accessPath = `${familyPath}/access`;
     const invitesPath = `${familyPath}/invites`;
@@ -178,6 +204,8 @@ export default function App() {
     };
     let membersState: FamilyMember[] = [];
     let photosState: FamilyPhoto[] = [];
+    let milestonesState: FamilyMilestone[] = [];
+    let guestbookState: GuestbookEntry[] = [];
     let notesState: string[] = [];
 
     const commitCloudState = () => {
@@ -187,6 +215,8 @@ export default function App() {
         heroPhotoUrl: headerState.heroPhotoUrl,
         members: membersState,
         photos: photosState,
+        milestones: milestonesState,
+        guestbook: guestbookState,
         acknowledgedBirthdayKeys: notesState,
       });
     };
@@ -314,6 +344,49 @@ export default function App() {
       );
     }
 
+    const unsubMilestones = onSnapshot(
+      query(collection(db, milestonesPath), limit(100)),
+      (snap) => {
+        milestonesState = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            title: String(data.title || ''),
+            date: String(data.date || '2026-01-01'),
+            category: (data.category || 'Family') as FamilyMilestone['category'],
+            description: String(data.description || ''),
+            memberIds: Array.isArray(data.memberIds) ? data.memberIds.map(String) : [],
+            createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
+          };
+        });
+        commitCloudState();
+      },
+      (error) => handleFirestoreError(error, OperationType.LIST, milestonesPath),
+    );
+
+    const unsubGuestbook = onSnapshot(
+      query(collection(db, guestbookPath), limit(100)),
+      (snap) => {
+        guestbookState = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            authorName: String(data.authorName || 'Family Member'),
+            occasion: String(data.occasion || 'Family Note'),
+            message: String(data.message || ''),
+            targetMemberId:
+              typeof data.targetMemberId === 'string' && data.targetMemberId
+                ? data.targetMemberId
+                : undefined,
+            createdDate: String(data.createdDate || '2026-01-01'),
+            createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
+          };
+        });
+        commitCloudState();
+      },
+      (error) => handleFirestoreError(error, OperationType.LIST, guestbookPath),
+    );
+
     return () => {
       unsubFamily();
       unsubMembers();
@@ -321,6 +394,8 @@ export default function App() {
       unsubNotes();
       unsubAccess();
       unsubInvites?.();
+      unsubMilestones();
+      unsubGuestbook();
     };
   }, [authReady, user, activeFamilyId, familyOwnerUid]);
 
@@ -493,6 +568,50 @@ export default function App() {
     }
   };
 
+  const handleAddMilestone = async (milestone: FamilyMilestone) => {
+    if (isCloudSynced && user && activeFamilyId) {
+      await saveCloudMilestone(activeFamilyId, milestone, user.uid);
+    } else {
+      setLocalArchive((prev) => ({
+        ...prev,
+        milestones: [milestone, ...(prev.milestones ?? [])],
+      }));
+    }
+  };
+
+  const handleDeleteMilestone = async (milestoneId: string) => {
+    if (isCloudSynced && activeFamilyId) {
+      await deleteCloudMilestone(activeFamilyId, milestoneId);
+    } else {
+      setLocalArchive((prev) => ({
+        ...prev,
+        milestones: (prev.milestones ?? []).filter((m) => m.id !== milestoneId),
+      }));
+    }
+  };
+
+  const handleAddGuestbookEntry = async (entry: GuestbookEntry) => {
+    if (isCloudSynced && user && activeFamilyId) {
+      await saveCloudGuestbookEntry(activeFamilyId, entry, user.uid);
+    } else {
+      setLocalArchive((prev) => ({
+        ...prev,
+        guestbook: [entry, ...(prev.guestbook ?? [])],
+      }));
+    }
+  };
+
+  const handleDeleteGuestbookEntry = async (entryId: string) => {
+    if (isCloudSynced && activeFamilyId) {
+      await deleteCloudGuestbookEntry(activeFamilyId, entryId);
+    } else {
+      setLocalArchive((prev) => ({
+        ...prev,
+        guestbook: (prev.guestbook ?? []).filter((e) => e.id !== entryId),
+      }));
+    }
+  };
+
   const handleAcknowledgeBirthday = async (notificationKey: string) => {
     if (isCloudSynced && user && activeFamilyId) {
       await acknowledgeCloudBirthday(activeFamilyId, notificationKey, user.uid);
@@ -570,6 +689,12 @@ export default function App() {
             >
               Gallery
             </a>
+            <a
+              href="#timeline"
+              className="hover:text-[#111827] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Timeline
+            </a>
           </nav>
 
           {/* Zone 3: 1 Primary Action (+ mobile menu toggle) */}
@@ -627,6 +752,13 @@ export default function App() {
               className="py-2 whitespace-nowrap shrink-0"
             >
               Gallery
+            </a>
+            <a
+              href="#timeline"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-2 whitespace-nowrap shrink-0"
+            >
+              Timeline
             </a>
           </nav>
         )}
@@ -899,6 +1031,21 @@ export default function App() {
           members={archive.members}
           onAddPhoto={handleAddPhoto}
           onDeletePhoto={handleDeletePhoto}
+          onSelectMember={(m) => setDetailMember(m)}
+        />
+
+        {/* Family Timeline & Guestbook */}
+        <TimelineGuestbookSection
+          milestones={archive.milestones ?? []}
+          guestbook={archive.guestbook ?? []}
+          members={archive.members}
+          currentUserName={user?.displayName || undefined}
+          currentUserUid={user?.uid}
+          isOwner={isOwner}
+          onAddMilestone={handleAddMilestone}
+          onDeleteMilestone={handleDeleteMilestone}
+          onAddGuestbookEntry={handleAddGuestbookEntry}
+          onDeleteGuestbookEntry={handleDeleteGuestbookEntry}
           onSelectMember={(m) => setDetailMember(m)}
         />
       </main>

@@ -77,4 +77,43 @@ export const SEED_FAMILY_ARCHIVE: FamilyArchive = {
     },
   ],
   photos: [],
+  milestones: [
+    {
+      id: 'ms-wendy-2018',
+      title: 'Wendy Graduated with Diploma in Business and IT',
+      date: '2018-11-01',
+      category: 'Graduation',
+      description:
+        'Wendy Ingasiani Isambe completed her Diploma in Business and IT — a proud milestone for the Isambe household.',
+      memberIds: ['wendy'],
+    },
+    {
+      id: 'ms-david-retire-2024',
+      title: 'David Isambe Retired (November 2024)',
+      date: '2024-11-01',
+      category: 'Achievement',
+      description:
+        'David Isambe Isigi retired in November 2024 after years of dedication and service—celebrating a well-earned new chapter with the family.',
+      memberIds: ['david'],
+    },
+    {
+      id: 'ms-eugene-ict',
+      title: 'Eugene Began Diploma in ICT Studies',
+      date: '2025-01-15',
+      category: 'Graduation',
+      description:
+        'Eugene Isigi Isambe started his Diploma in Information and Communication Technology, working toward graduation in December 2027.',
+      memberIds: ['eugene'],
+    },
+    {
+      id: 'ms-archive-2026',
+      title: 'Isambe Family Archive Launched',
+      date: '2026-12-07',
+      category: 'Family',
+      description:
+        'Brought together our family tree, portraits, upcoming birthdays, and shared celebrations in one quiet place.',
+      memberIds: ['david', 'violet', 'wendy', 'eugene'],
+    },
+  ],
+  guestbook: [],
 };

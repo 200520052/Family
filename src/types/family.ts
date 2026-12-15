@@ -31,6 +31,28 @@ export interface FamilyPhoto {
   memberIds: string[];
 }
 
+export type MilestoneCategory = 'Graduation' | 'Family' | 'Gathering' | 'Achievement';
+
+export interface FamilyMilestone {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  category: MilestoneCategory;
+  description: string;
+  memberIds: string[];
+  createdBy?: string;
+}
+
+export interface GuestbookEntry {
+  id: string;
+  authorName: string;
+  occasion: string;
+  message: string;
+  targetMemberId?: string;
+  createdDate: string; // YYYY-MM-DD
+  createdBy?: string;
+}
+
 export interface FamilyInvite {
   id: string;
   email: string;
@@ -50,5 +72,7 @@ export interface FamilyArchive {
   heroPhotoUrl: string;
   members: FamilyMember[];
   photos: FamilyPhoto[];
+  milestones?: FamilyMilestone[];
+  guestbook?: GuestbookEntry[];
   acknowledgedBirthdayKeys: string[];
 }

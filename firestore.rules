@@ -142,6 +142,45 @@ service cloud.firestore {
         data.acknowledgedAt is timestamp;
     }
 
+    function isValidMilestone(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'date', 'category', 'description',
+        'memberIds', 'createdBy', 'createdAt'
+      ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'date', 'category', 'description',
+          'memberIds', 'createdBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.category in ['Graduation', 'Family', 'Gathering', 'Achievement'] &&
+        data.description is string && data.description.size() <= 400 &&
+        data.memberIds is list && data.memberIds.size() <= 25 &&
+        (data.memberIds.size() == 0 || (data.memberIds[0] is string && data.memberIds[0].size() <= 128)) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGuestbookEntry(data) {
+      return data.keys().hasAll([
+        'id', 'authorName', 'occasion', 'message',
+        'createdDate', 'createdBy', 'createdAt'
+      ]) &&
+        data.keys().hasOnly([
+          'id', 'authorName', 'occasion', 'message',
+          'targetMemberId', 'createdDate', 'createdBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.occasion is string && data.occasion.size() >= 1 && data.occasion.size() <= 60 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        (!('targetMemberId' in data) || (data.targetMemberId is string && data.targetMemberId.size() <= 128)) &&
+        data.createdDate is string && data.createdDate.size() == 10 && data.createdDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
     match /families/{familyId} {
       allow get: if isValidId(familyId) && isFamilyMember(familyId);
       allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
@@ -277,6 +316,40 @@ service cloud.firestore {
           incoming().acknowledgedAt == request.time;
         allow update: if false;
         allow delete: if isValidId(familyId) && isValidId(noteKey) && isFamilyMember(familyId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow get: if isValidId(familyId) && isValidId(milestoneId) && isFamilyMember(familyId);
+        allow list: if isValidId(familyId) && isFamilyMember(familyId);
+        allow create: if isValidId(familyId) &&
+          isValidId(milestoneId) &&
+          isFamilyMember(familyId) &&
+          isValidMilestone(incoming()) &&
+          incoming().id == milestoneId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(familyId) &&
+          isValidId(milestoneId) &&
+          isFamilyMember(familyId) &&
+          (existing().createdBy == request.auth.uid || isFamilyOwner(familyId));
+      }
+
+      match /guestbook/{entryId} {
+        allow get: if isValidId(familyId) && isValidId(entryId) && isFamilyMember(familyId);
+        allow list: if isValidId(familyId) && isFamilyMember(familyId);
+        allow create: if isValidId(familyId) &&
+          isValidId(entryId) &&
+          isFamilyMember(familyId) &&
+          isValidGuestbookEntry(incoming()) &&
+          incoming().id == entryId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(familyId) &&
+          isValidId(entryId) &&
+          isFamilyMember(familyId) &&
+          (existing().createdBy == request.auth.uid || isFamilyOwner(familyId));
       }
     }
   }

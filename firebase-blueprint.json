@@ -355,6 +355,119 @@
         }
       },
       "required": ["noteKey", "acknowledgedBy", "acknowledgedAt"]
+    },
+    "FamilyMilestone": {
+      "title": "FamilyMilestone",
+      "description": "Chronological family history milestone or achievement.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique milestone identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Headline of the milestone."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date of the milestone (YYYY-MM-DD)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Graduation", "Family", "Gathering", "Achievement"],
+          "description": "Milestone category."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Details about this family milestone."
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Related family member IDs (max 25)."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["id", "title", "date", "category", "description", "memberIds", "createdBy", "createdAt"]
+    },
+    "GuestbookEntry": {
+      "title": "GuestbookEntry",
+      "description": "Family guestbook wish, blessing, or memory note.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique guestbook entry identifier."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of the person leaving the note."
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Note occasion such as Birthday Wish or Family Memory."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Guestbook message."
+        },
+        "targetMemberId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Optional recipient family member ID."
+        },
+        "createdDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Display date (YYYY-MM-DD)."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the author."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["id", "authorName", "occasion", "message", "createdDate", "createdBy", "createdAt"]
     }
   },
   "firestore": {
@@ -381,6 +494,14 @@
     "/families/{familyId}/birthdayNotes/{noteKey}": {
       "schema": { "$ref": "#/entities/BirthdayNote" },
       "description": "Synced birthday reminder acknowledgements."
+    },
+    "/families/{familyId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/FamilyMilestone" },
+      "description": "Chronological family timeline milestones."
+    },
+    "/families/{familyId}/guestbook/{entryId}": {
+      "schema": { "$ref": "#/entities/GuestbookEntry" },
+      "description": "Shared family guestbook wishes and memories."
     }
   }
 }

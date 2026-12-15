@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { SEED_FAMILY_ARCHIVE } from '../data/seedFamily';
-import { FamilyMember, FamilyPhoto } from '../types/family';
+import { FamilyMember, FamilyMilestone, FamilyPhoto, GuestbookEntry } from '../types/family';
 
 export const ISAMBE_FAMILY_ID = 'isambe-family';
 const BOOTSTRAPPED_OWNER_EMAIL = 'eisigi84@gmail.com';
@@ -117,6 +117,40 @@ export function buildPhotoFirestorePayload(photo: FamilyPhoto, actorUid: string)
   };
 }
 
+export function buildMilestoneFirestorePayload(milestone: FamilyMilestone, actorUid: string) {
+  return {
+    id: sanitizeId(milestone.id),
+    title: clampString(milestone.title, 120, 'Family Milestone'),
+    date: normalizeDate(milestone.date),
+    category: ['Graduation', 'Family', 'Gathering', 'Achievement'].includes(milestone.category)
+      ? milestone.category
+      : 'Family',
+    description: clampString(milestone.description, 400, ''),
+    memberIds: (milestone.memberIds || [])
+      .filter(Boolean)
+      .slice(0, 25)
+      .map((id) => sanitizeId(id)),
+    createdBy: sanitizeId(actorUid),
+    createdAt: serverTimestamp(),
+  };
+}
+
+export function buildGuestbookFirestorePayload(entry: GuestbookEntry, actorUid: string) {
+  const payload: Record<string, unknown> = {
+    id: sanitizeId(entry.id),
+    authorName: clampString(entry.authorName, 80, 'Family Member'),
+    occasion: clampString(entry.occasion, 60, 'Family Note'),
+    message: clampString(entry.message, 500, ''),
+    createdDate: normalizeDate(entry.createdDate),
+    createdBy: sanitizeId(actorUid),
+    createdAt: serverTimestamp(),
+  };
+  if (entry.targetMemberId && entry.targetMemberId.trim()) {
+    payload.targetMemberId = sanitizeId(entry.targetMemberId);
+  }
+  return payload;
+}
+
 export async function resolveOrBootstrapUserFamily(
   user: User,
 ): Promise<{ familyId: string | null; needsInvite: boolean }> {
@@ -161,6 +195,11 @@ export async function resolveOrBootstrapUserFamily(
       for (const m of SEED_FAMILY_ARCHIVE.members) {
         const mRef = doc(db, 'families', ISAMBE_FAMILY_ID, 'members', m.id);
         batch.set(mRef, buildMemberFirestorePayload(m, user.uid, true));
+      }
+
+      for (const ms of SEED_FAMILY_ARCHIVE.milestones ?? []) {
+        const msRef = doc(db, 'families', ISAMBE_FAMILY_ID, 'milestones', ms.id);
+        batch.set(msRef, buildMilestoneFirestorePayload(ms, user.uid));
       }
 
       try {
@@ -247,6 +286,29 @@ export async function resolveOrBootstrapUserFamily(
           await batch.commit();
         }
         localStorage.setItem(milestoneSyncKey, '1');
+      }
+    } catch {
+      // Non-fatal if offline or storage unavailable
+    }
+
+    // Seed initial timeline milestones once for already-bootstrapped Isambe families
+    try {
+      const timelineSyncKey = 'isambe_timeline_seeded_v2';
+      if (!localStorage.getItem(timelineSyncKey)) {
+        const batch = writeBatch(db);
+        let hasUpdates = false;
+        for (const ms of SEED_FAMILY_ARCHIVE.milestones ?? []) {
+          const msRef = doc(db, 'families', ISAMBE_FAMILY_ID, 'milestones', ms.id);
+          const msSnap = await getDoc(msRef);
+          if (!msSnap.exists()) {
+            batch.set(msRef, buildMilestoneFirestorePayload(ms, user.uid));
+            hasUpdates = true;
+          }
+        }
+        if (hasUpdates) {
+          await batch.commit();
+        }
+        localStorage.setItem(timelineSyncKey, '1');
       }
     } catch {
       // Non-fatal if offline or storage unavailable
@@ -483,6 +545,58 @@ export async function removeFamilyAccess(familyId: string, targetUid: string) {
   const path = `families/${familyId}/access/${targetUid}`;
   try {
     await deleteDoc(doc(db, 'families', familyId, 'access', targetUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function saveCloudMilestone(
+  familyId: string,
+  milestone: FamilyMilestone,
+  actorUid: string,
+) {
+  const milestoneId = sanitizeId(milestone.id);
+  const path = `families/${familyId}/milestones/${milestoneId}`;
+  try {
+    await setDoc(
+      doc(db, 'families', familyId, 'milestones', milestoneId),
+      buildMilestoneFirestorePayload(milestone, actorUid),
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteCloudMilestone(familyId: string, milestoneId: string) {
+  const path = `families/${familyId}/milestones/${milestoneId}`;
+  try {
+    await deleteDoc(doc(db, 'families', familyId, 'milestones', milestoneId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function saveCloudGuestbookEntry(
+  familyId: string,
+  entry: GuestbookEntry,
+  actorUid: string,
+) {
+  const entryId = sanitizeId(entry.id);
+  const path = `families/${familyId}/guestbook/${entryId}`;
+  try {
+    await setDoc(
+      doc(db, 'families', familyId, 'guestbook', entryId),
+      buildGuestbookFirestorePayload(entry, actorUid),
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteCloudGuestbookEntry(familyId: string, entryId: string) {
+  const path = `families/${familyId}/guestbook/${entryId}`;
+  try {
+    await deleteDoc(doc(db, 'families', familyId, 'guestbook', entryId));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
